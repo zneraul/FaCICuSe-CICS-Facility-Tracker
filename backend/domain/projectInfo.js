@@ -73,7 +73,7 @@ export const PROJECT_INFO = Object.freeze({
   contactEmail: 'facicuse@gmail.com',
   copyright: '© 2026 FaCICuSe · Batangas State University – Alangilan (CICS)',
   purpose:
-    'Monitoring website for the CICS department facilities in real time that tracks actual room utilization against the scheduled allocation and generates visual data analytics to enhance room management efficiency.',
+    'Real-time monitoring and reservation scheduling for the 5-floor College of Informatics and Computing Sciences (CICS) Building—keeping room allocations transparent and conflict-free.',
   buildingScope: Object.freeze({
     label: '5-Floor CICS Building',
     summary: '1 Building · 5 Floors · 38 Facilities',
