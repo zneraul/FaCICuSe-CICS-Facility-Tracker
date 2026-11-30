@@ -172,7 +172,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   reservations: many(reservations),
   maintenanceIssues: many(maintenanceIssues),
   notifications: many(notifications),
-  createdClassSchedules: many(classSchedules),\n  unusedRoomReports: many(classScheduleExceptions),
+  createdClassSchedules: many(classSchedules),
+  unusedRoomReports: many(classScheduleExceptions),
 }));
 
 export const facilitiesRelations = relations(facilities, ({ many }) => ({
