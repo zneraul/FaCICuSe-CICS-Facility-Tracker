@@ -128,10 +128,11 @@ export function createReservationUseCases({
     },
 
     async getCalendarSchedule(actor, filters = {}) {
-      const [allFacilities, allReservations, allClassSchedules] = await Promise.all([
+      const [allFacilities, allReservations, allClassSchedules, allUnusedReports] = await Promise.all([
         facilityRepo.listAll(),
         reservationRepo.listAll(),
         classScheduleRepo ? classScheduleRepo.listAll() : Promise.resolve([]),
+        unusedRoomReportRepo?.listAll ? unusedRoomReportRepo.listAll() : Promise.resolve([]),
       ]);
 
       const formattedFacilities = allFacilities
@@ -271,6 +272,9 @@ export function createReservationUseCases({
       return {
         events,
         classSchedules,
+        releasedClassOccurrences: allUnusedReports
+          .filter((report) => report.status === 'Approved')
+          .map((report) => ({ classScheduleId: report.classScheduleId, requestedDate: report.requestedDate })),
         classSections,
         facilities: formattedFacilities,
         conflicts: isAdmin ? allConflicts : [],
