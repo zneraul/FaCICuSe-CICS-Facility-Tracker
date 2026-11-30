@@ -33,12 +33,11 @@ export function createReservationUseCases({
     if (!classScheduleRepo || !facility?.id) return;
     const weekday = getManilaWeekday(reservationDate);
     const sameDayClasses = await classScheduleRepo.listByFacilityAndDay(facility.id, weekday);
+    const approvedIds = new Set(unusedRoomReportRepo?.listApprovedForDate
+      ? await unusedRoomReportRepo.listApprovedForDate(facility.id, reservationDate) : []);
+    const blockingClasses = sameDayClasses.filter((item) => !approvedIds.has(Number(item.id)));
     assertNoReservationClassScheduleConflict({
-      facility,
-      reservationDate,
-      startTime,
-      endTime,
-      classSchedules: blockingClasses,
+      facility, reservationDate, startTime, endTime, classSchedules: blockingClasses,
     });
   }
 
