@@ -33,7 +33,7 @@ function syncInitialClassSchedulesInState(targetState) {
   if (!Array.isArray(targetState.classSchedules)) {
     targetState.classSchedules = [];
   }
-  if (!targetState.counters) {
+  if (!Array.isArray(targetState.classScheduleExceptions)) targetState.classScheduleExceptions = [];\n  if (!targetState.counters) {
     targetState.counters = {};
   }
   if (typeof targetState.counters.classSchedules !== 'number') {
@@ -372,15 +372,16 @@ export function createLocalJsonAdapters({ storeFilePath = DEFAULT_STORE_FILE } =
 
       const weekday = getManilaWeekday(data.reservationDate);
       const facility = state.facilities.find((f) => f.id === Number(data.facilityId));
+      const approvedIds = new Set((state.classScheduleExceptions || [])
+        .filter((item) => item.requestedDate === data.reservationDate && item.status === 'Approved')
+        .map((item) => Number(item.classScheduleId)));
       const sameDayClasses = (state.classSchedules || []).filter(
-        (c) => c.facilityId === Number(data.facilityId) && c.dayOfWeek === weekday
+        (item) => item.facilityId === Number(data.facilityId) && item.dayOfWeek === weekday && !approvedIds.has(Number(item.id))
       );
       if (sameDayClasses.length > 0) {
         assertNoReservationClassScheduleConflict({
           facility: facility || { id: Number(data.facilityId) },
-          reservationDate: data.reservationDate,
-          startTime: data.startTime,
-          endTime: data.endTime,
+          reservationDate: data.reservationDate, startTime: data.startTime, endTime: data.endTime,
           classSchedules: sameDayClasses,
         });
       }
@@ -445,16 +446,16 @@ export function createLocalJsonAdapters({ storeFilePath = DEFAULT_STORE_FILE } =
 
       const weekday = getManilaWeekday(reservationDate);
       const facility = state.facilities.find((f) => f.id === Number(facilityId));
+      const approvedIds = new Set((state.classScheduleExceptions || [])
+        .filter((item) => item.requestedDate === reservationDate && item.status === 'Approved')
+        .map((item) => Number(item.classScheduleId)));
       const sameDayClasses = (state.classSchedules || []).filter(
-        (c) => c.facilityId === Number(facilityId) && c.dayOfWeek === weekday
+        (item) => item.facilityId === Number(facilityId) && item.dayOfWeek === weekday && !approvedIds.has(Number(item.id))
       );
       if (sameDayClasses.length > 0) {
         assertNoReservationClassScheduleConflict({
           facility: facility || { id: Number(facilityId) },
-          reservationDate,
-          startTime,
-          endTime,
-          classSchedules: sameDayClasses,
+          reservationDate, startTime, endTime, classSchedules: sameDayClasses,
         });
       }
 
