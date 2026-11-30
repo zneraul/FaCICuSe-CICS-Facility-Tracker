@@ -2,7 +2,8 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db } from './connection.ts';
 import {
   auditLogs,
-  classSchedules,\n  classScheduleExceptions,
+  classSchedules,
+  classScheduleExceptions,
   facilities,
   maintenanceIssues,
   notifications,
