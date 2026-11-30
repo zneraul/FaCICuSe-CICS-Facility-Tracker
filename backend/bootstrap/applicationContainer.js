@@ -81,6 +81,7 @@ export function buildApplicationContainer(config) {
   const classScheduleUseCases = createClassScheduleUseCases({
     classScheduleRepo,
     facilityRepo,
+    unusedRoomReportRepo,
     auditLogPort,
   });
 
