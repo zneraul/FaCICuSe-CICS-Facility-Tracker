@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db } from './connection.ts';
 import {
   auditLogs,
-  classSchedules,
+  classSchedules,\n  classScheduleExceptions,
   facilities,
   maintenanceIssues,
   notifications,
@@ -225,17 +225,19 @@ export function createPostgresAdapters() {
                 eq(classSchedules.dayOfWeek, weekday)
               )
             );
-          if (facilityClasses.length > 0) {
-            const facRows = await tx
-              .select()
-              .from(facilities)
-              .where(eq(facilities.id, data.facilityId));
+          const approvedRows = await tx.select({ classScheduleId: classScheduleExceptions.classScheduleId })
+            .from(classScheduleExceptions)
+            .where(and(eq(classScheduleExceptions.requestedDate, data.reservationDate), eq(classScheduleExceptions.status, 'Approved')));
+          const approvedIds = new Set(approvedRows.map((row) => Number(row.classScheduleId)));
+          const blockingClasses = facilityClasses.filter((row) => !approvedIds.has(Number(row.id)));
+          if (blockingClasses.length > 0) {
+            const facRows = await tx.select().from(facilities).where(eq(facilities.id, data.facilityId));
             assertNoReservationClassScheduleConflict({
               facility: facRows[0] || { id: data.facilityId },
               reservationDate: data.reservationDate,
               startTime: data.startTime,
               endTime: data.endTime,
-              classSchedules: facilityClasses,
+              classSchedules: blockingClasses,
             });
           }
 
@@ -313,17 +315,19 @@ export function createPostgresAdapters() {
                 eq(classSchedules.dayOfWeek, weekday)
               )
             );
-          if (facilityClasses.length > 0) {
-            const facRows = await tx
-              .select()
-              .from(facilities)
-              .where(eq(facilities.id, facilityId));
+          const approvedRows = await tx.select({ classScheduleId: classScheduleExceptions.classScheduleId })
+            .from(classScheduleExceptions)
+            .where(and(eq(classScheduleExceptions.requestedDate, reservationDate), eq(classScheduleExceptions.status, 'Approved')));
+          const approvedIds = new Set(approvedRows.map((row) => Number(row.classScheduleId)));
+          const blockingClasses = facilityClasses.filter((row) => !approvedIds.has(Number(row.id)));
+          if (blockingClasses.length > 0) {
+            const facRows = await tx.select().from(facilities).where(eq(facilities.id, facilityId));
             assertNoReservationClassScheduleConflict({
               facility: facRows[0] || { id: facilityId },
               reservationDate,
               startTime,
               endTime,
-              classSchedules: facilityClasses,
+              classSchedules: blockingClasses,
             });
           }
 
