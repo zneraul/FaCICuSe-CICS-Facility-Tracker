@@ -23,7 +23,8 @@ import { formatPublicClassScheduleDto } from './classScheduleUseCases.js';
 export function createReservationUseCases({
   facilityRepo,
   reservationRepo,
-  classScheduleRepo = null,\n  unusedRoomReportRepo = null,
+  classScheduleRepo = null,
+  unusedRoomReportRepo = null,
   userRepo,
   notificationPort,
   auditLogPort,
