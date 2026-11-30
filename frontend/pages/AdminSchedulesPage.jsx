@@ -45,6 +45,9 @@ export function AdminSchedulesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [unusedRoomReports, setUnusedRoomReports] = useState([]);
+  const [reportReviewNote, setReportReviewNote] = useState('');
+  const [reportActionBusy, setReportActionBusy] = useState(false);
 
   // Filters & sorting
   const [search, setSearch] = useState('');
@@ -69,8 +72,9 @@ export function AdminSchedulesPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiRequest('/admin/class-schedules');
+      const [res, reportRes] = await Promise.all([apiRequest('/admin/class-schedules'), apiRequest('/admin/unused-room-reports?status=Pending')]);
       setSchedules(res.schedules || []);
+      setUnusedRoomReports(reportRes.reports || []);
       setEligibleFacilities(res.eligibleFacilities || []);
       setSections(res.sections || []);
       if (Array.isArray(res.nonInstructionalWeekdays)) {
@@ -86,6 +90,22 @@ export function AdminSchedulesPage() {
   useEffect(() => {
     loadAdminSchedules();
   }, [loadAdminSchedules]);
+
+  async function reviewUnusedRoomReport(reportId, status) {
+    setReportActionBusy(true);
+    setError('');
+    setFeedback('');
+    try {
+      await apiRequest('/admin/unused-room-reports/' + reportId + '/review', { method: 'PATCH', body: JSON.stringify({ status, reviewNote: reportReviewNote }) });
+      setReportReviewNote('');
+      setFeedback('Unused-room report #' + reportId + ' ' + status.toLowerCase() + '.');
+      await loadAdminSchedules();
+    } catch (err) {
+      setError(err.message || 'Unable to review unused-room report.');
+    } finally {
+      setReportActionBusy(false);
+    }
+  }
 
   function toggleSort(column) {
     if (sortBy === column) {
@@ -329,6 +349,37 @@ export function AdminSchedulesPage() {
           {feedback}
         </div>
       )}
+
+      <section className="glass-panel" aria-label="Unused-room reports" style={{ marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Unused-Room Reports</h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>Verify each report before releasing a room for that date only.</p>
+          </div>
+          <span className="tabular" style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{unusedRoomReports.length} pending</span>
+        </div>
+        {unusedRoomReports.length === 0 ? (
+          <p style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>No unused-room reports are awaiting review.</p>
+        ) : unusedRoomReports.map((report) => (
+          <article key={report.id} className="glass-panel-subtle" style={{ padding: '0.85rem', marginTop: '0.65rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <strong>{report.subjectCode} · {report.section}</strong>
+              <span className="verification-label verification-label-unverified">{report.requestedDate}</span>
+            </div>
+            <p style={{ fontSize: '0.83rem', marginTop: '0.25rem' }}>{report.facilityName} · {report.startTime}–{report.endTime}</p>
+            <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: '0.25rem' }}>Reported by {report.reporterName}{report.reporterEmail ? ' (' + report.reporterEmail + ')' : ''}</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.45rem' }}>{report.reason}</p>
+            <div className="field-group" style={{ marginTop: '0.65rem', marginBottom: '0.65rem' }}>
+              <label className="field-label" htmlFor={'unused-review-' + report.id}>Verification note (optional)</label>
+              <input id={'unused-review-' + report.id} className="field-input" value={reportReviewNote} maxLength={500} onChange={(e) => setReportReviewNote(e.target.value)} placeholder="How was this verified?" />
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-coral btn-sm" disabled={reportActionBusy} onClick={() => reviewUnusedRoomReport(report.id, 'Approved')}>Approve &amp; Release This Date</button>
+              <button type="button" className="btn btn-glass btn-sm" disabled={reportActionBusy} onClick={() => reviewUnusedRoomReport(report.id, 'Rejected')}>Reject Report</button>
+            </div>
+          </article>
+        ))}
+      </section>
 
       {/* Responsive Two-Column Admin Schedules Workspace */}
       <div className="admin-schedules-split">
