@@ -127,11 +127,13 @@
 
 @media (max-width: 640px) {
   .v10-tabs {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     width: 100%;
+    min-width: 0;
   }
 
   .v10-tab-btn {
+    flex: 0 0 auto;
     padding: 0.42rem 0.78rem;
     font-size: 0.82rem;
   }
