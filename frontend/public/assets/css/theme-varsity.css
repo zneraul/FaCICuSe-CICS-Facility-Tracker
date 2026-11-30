@@ -918,19 +918,22 @@ html[data-theme="varsity"] .hero-stat-val--blue { color: var(--tp-acc); }
 html[data-theme="varsity"] .hero-stat-val--purple { color: var(--accent-purple); }
 html[data-theme="varsity"] .hero-stat-val--light { color: var(--tp-ink); }
 
+/* Keep hero statistics identical to the React homepage.
+   The shared .tabular class supplies JetBrains Mono; React sets the
+   remaining number and label metrics inline. */
 html[data-theme="varsity"] .hero-stat-val {
-  font-size: 1.6rem;
-  font-weight: var(--tp-w-display);
-  line-height: 1;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: normal;
 }
 
 html[data-theme="varsity"] .hero-stat-label {
-  font-size: 0.7rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--tp-mute);
-  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink-muted);
+  margin-top: 0.2rem;
 }
 
 /* ---------- Section headers ---------------------------------------------- */
