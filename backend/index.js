@@ -64,7 +64,7 @@ export async function startServer() {
 
     // The public root serves the standalone landing page; app routes use the React SPA.
     app.get('/', (_req, res) => {
-      res.sendFile(path.join(distDir, 'landing.html'));
+      res.sendFile(path.join(distDir, 'index.html'));
     });
 
     app.use(express.static(distDir));
