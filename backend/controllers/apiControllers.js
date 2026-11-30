@@ -28,7 +28,8 @@ function readPublicFirebaseWebConfig() {
 export function createHttpControllers({
   facilityUseCases,
   reservationUseCases,
-  classScheduleUseCases,\n  unusedRoomReportUseCases,
+  classScheduleUseCases,
+  unusedRoomReportUseCases,
   maintenanceUseCases,
   userUseCases,
   dashboardUseCases,
@@ -307,7 +308,17 @@ export function createHttpControllers({
       res.json({ reservation: updated });
     },
 
-    async adminListUnusedRoomReports(req, res) {\n      const reports = await unusedRoomReportUseCases.listAdminReports(req.actor, req.query.status);\n      res.json({ reports });\n    },\n\n    async adminReviewUnusedRoomReport(req, res) {\n      const report = await unusedRoomReportUseCases.reviewReport(req.actor, req.params.id, req.body || {});\n      res.json({ report });\n    },\n\n    async adminListClassSchedules(req, res) {
+    async adminListUnusedRoomReports(req, res) {
+      const reports = await unusedRoomReportUseCases.listAdminReports(req.actor, req.query.status);
+      res.json({ reports });
+    },
+
+    async adminReviewUnusedRoomReport(req, res) {
+      const report = await unusedRoomReportUseCases.reviewReport(req.actor, req.params.id, req.body || {});
+      res.json({ report });
+    },
+
+    async adminListClassSchedules(req, res) {
       const data = await classScheduleUseCases.listAdminClassSchedules(
         req.actor,
         req.query || {}
