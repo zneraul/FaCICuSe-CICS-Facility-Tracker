@@ -258,6 +258,10 @@
     metaLoc.style.marginTop = '0.2rem';
 
     const floorSpan = document.createElement('span');
+    const buildingSpan = document.createElement('span');
+    buildingSpan.textContent = facility.building || '';
+
+    const floorSpan = document.createElement('span');
     floorSpan.textContent = facility.floor || 'Floor unspecified';
 
     const dot3 = document.createElement('span');
@@ -265,14 +269,19 @@
     dot3.textContent = '·';
 
     const cap = document.createElement('span');
+    cap.className = 'tabular';
     cap.textContent =
       facility.capacity != null
         ? 'Cap. ' + String(facility.capacity)
         : facility.isReservable === false
-          ? 'Directory only'
-          : 'Bookable room';
+          ? 'Non-reservable'
+          : 'Cap. Unspecified';
 
-    metaLoc.append(floorSpan, dot3, cap);
+    const dot4 = document.createElement('span');
+    dot4.setAttribute('aria-hidden', 'true');
+    dot4.textContent = '·';
+
+    metaLoc.append(buildingSpan, dot3, floorSpan, dot4, cap);
 
     const footer = document.createElement('div');
     footer.className = 'facility-card-footer';
@@ -286,7 +295,7 @@
     const detailsLink = document.createElement('a');
     detailsLink.className = 'btn btn-glass btn-sm';
     detailsLink.href = '/facilities/' + encodeURIComponent(facility.id);
-    detailsLink.textContent = facility.isReservable === false ? 'View Room' : 'Inspect & Book';
+    detailsLink.textContent = 'View Details';
 
     footer.append(hoursTime, detailsLink);
     body.append(metaTop, title, desc, metaLoc, footer);
