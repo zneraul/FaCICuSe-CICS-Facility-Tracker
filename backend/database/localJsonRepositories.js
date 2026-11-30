@@ -33,7 +33,8 @@ function syncInitialClassSchedulesInState(targetState) {
   if (!Array.isArray(targetState.classSchedules)) {
     targetState.classSchedules = [];
   }
-  if (!Array.isArray(targetState.classScheduleExceptions)) targetState.classScheduleExceptions = [];\n  if (!targetState.counters) {
+  if (!Array.isArray(targetState.classScheduleExceptions)) targetState.classScheduleExceptions = [];
+  if (!targetState.counters) {
     targetState.counters = {};
   }
   if (typeof targetState.counters.classSchedules !== 'number') {
