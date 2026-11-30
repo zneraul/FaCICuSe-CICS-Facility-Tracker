@@ -2,8 +2,6 @@ import { UserRole } from '../../domain/entities.js';
 import { AuthorizationError, DomainValidationError, NotFoundError, ConflictError } from '../../domain/errors.js';
 import { getManilaTodayIso, getManilaWeekday } from '../../domain/classSchedule.js';
 
-const VALID_STATUSES = new Set(['Pending', 'Approved', 'Rejected']);
-
 function formatReport(row) {
   return {
     id: row.id,
@@ -105,6 +103,7 @@ export function createUnusedRoomReportUseCases({ reportRepo, classScheduleRepo, 
       }
       const reviewNote = String(payload.reviewNote || '').trim();
       if (reviewNote.length > 500) throw new DomainValidationError('Review note must not exceed 500 characters.');
+      if (status === 'Approved' && reviewNote.length < 5) throw new DomainValidationError('Add a short verification note before approving and releasing the room.');
       const updated = await reportRepo.updateReview(id, {
         status, reviewedBy: actor.id, reviewedAt: new Date().toISOString(),
         reviewNote: reviewNote || null,
