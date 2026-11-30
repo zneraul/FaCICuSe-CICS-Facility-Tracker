@@ -62,9 +62,9 @@ export async function startServer() {
   } else {
     const distDir = path.join(rootDir, 'dist');
 
-    // The public root serves the standalone landing page; app routes use the React SPA.
+    // Keep the public root on the standalone HTML homepage; app routes use the React SPA.
     app.get('/', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(path.join(distDir, 'landing.html'));
     });
 
     app.use(express.static(distDir));
