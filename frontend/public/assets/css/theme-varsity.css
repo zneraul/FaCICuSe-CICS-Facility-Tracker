@@ -919,14 +919,14 @@ html[data-theme="varsity"] .hero-stat-val--purple { color: var(--accent-purple);
 html[data-theme="varsity"] .hero-stat-val--light { color: var(--tp-ink); }
 
 html[data-theme="varsity"] .hero-stat-val {
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: normal;
+  font-size: 1.6rem;
+  font-weight: var(--tp-w-display);
+  line-height: 1;
 }
 
 html[data-theme="varsity"] .hero-stat-label {
-  font-size: 0.78rem;
-  font-weight: 400;
+  font-size: 0.7rem;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--tp-mute);
