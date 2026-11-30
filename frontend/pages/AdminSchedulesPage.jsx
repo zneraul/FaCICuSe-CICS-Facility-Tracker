@@ -370,8 +370,8 @@ export function AdminSchedulesPage() {
             <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: '0.25rem' }}>Reported by {report.reporterName}{report.reporterEmail ? ' (' + report.reporterEmail + ')' : ''}</p>
             <p style={{ fontSize: '0.85rem', marginTop: '0.45rem' }}>{report.reason}</p>
             <div className="field-group" style={{ marginTop: '0.65rem', marginBottom: '0.65rem' }}>
-              <label className="field-label" htmlFor={'unused-review-' + report.id}>Verification note (optional)</label>
-              <input id={'unused-review-' + report.id} className="field-input" value={reportReviewNote} maxLength={500} onChange={(e) => setReportReviewNote(e.target.value)} placeholder="How was this verified?" />
+              <label className="field-label" htmlFor={'unused-review-' + report.id}>Verification note (required for approval)</label>
+              <input id={'unused-review-' + report.id} className="field-input" value={reportReviewNote} maxLength={500} onChange={(e) => setReportReviewNote(e.target.value)} placeholder="e.g. Confirmed with professor or room checked" />
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-coral btn-sm" disabled={reportActionBusy} onClick={() => reviewUnusedRoomReport(report.id, 'Approved')}>Approve &amp; Release This Date</button>
