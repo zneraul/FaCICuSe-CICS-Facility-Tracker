@@ -68,6 +68,7 @@ export function CalendarPage() {
 
   const [events, setEvents] = useState([]);
   const [classSchedules, setClassSchedules] = useState([]);
+  const [releasedClassOccurrences, setReleasedClassOccurrences] = useState([]);
   const [classSections, setClassSections] = useState([]);
   const [facilities, setFacilities] = useState([]);
   const [conflicts, setConflicts] = useState([]);
@@ -140,6 +141,7 @@ export function CalendarPage() {
       const res = await apiRequest(`/calendar?${params.toString()}`);
       setEvents(res.events || []);
       setClassSchedules(res.classSchedules || []);
+      setReleasedClassOccurrences(res.releasedClassOccurrences || []);
       setClassSections(res.classSections || []);
       const facList = res.facilities || [];
       setFacilities(facList);
@@ -388,13 +390,20 @@ export function CalendarPage() {
     return map;
   }, [classSchedules, showClasses]);
 
+  const releasedOccurrenceKeys = useMemo(
+    () => new Set(releasedClassOccurrences.map((item) => String(item.classScheduleId) + ':' + item.requestedDate)),
+    [releasedClassOccurrences]
+  );
+
   const getClassesForDate = useCallback(
     (isoDate) => {
       if (!showClasses) return [];
       const wd = getWeekdayFromIsoDate(isoDate);
-      return classSchedulesByWeekday.get(wd) || [];
+      return (classSchedulesByWeekday.get(wd) || []).filter(
+        (schedule) => !releasedOccurrenceKeys.has(String(schedule.id) + ':' + isoDate)
+      );
     },
-    [classSchedulesByWeekday, showClasses]
+    [classSchedulesByWeekday, releasedOccurrenceKeys, showClasses]
   );
 
   const monthDays = useMemo(() => getMonthGridDays(anchorDate), [anchorDate]);
