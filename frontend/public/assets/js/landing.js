@@ -257,7 +257,6 @@
     metaLoc.className = 'meta-line';
     metaLoc.style.marginTop = '0.2rem';
 
-    const floorSpan = document.createElement('span');
     const buildingSpan = document.createElement('span');
     buildingSpan.textContent = facility.building || '';
 
