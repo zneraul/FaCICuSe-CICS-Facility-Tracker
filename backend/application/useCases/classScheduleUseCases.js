@@ -114,6 +114,7 @@ function applyClassScheduleFilters(schedules, filters = {}) {
 export function createClassScheduleUseCases({
   classScheduleRepo,
   facilityRepo,
+  unusedRoomReportRepo = null,
   auditLogPort,
 }) {
   function assertAdmin(actor) {
@@ -148,13 +149,20 @@ export function createClassScheduleUseCases({
       const rows = isNonInstructionalDay
         ? []
         : await classScheduleRepo.listByDayOfWeek(weekday);
+      const approvedReports = unusedRoomReportRepo?.listAll
+        ? await unusedRoomReportRepo.listAll()
+        : [];
+      const releasedIds = new Set(approvedReports
+        .filter((report) => report.status === 'Approved' && report.requestedDate === manilaDate)
+        .map((report) => Number(report.classScheduleId)));
+      const activeRows = rows.filter((row) => !releasedIds.has(Number(row.id)));
 
       return {
         weekday,
         manilaDate,
         isNonInstructionalDay,
         nonInstructionalWeekdays: [...NON_INSTRUCTIONAL_WEEKDAYS],
-        schedules: sortClassSchedules(rows).map(formatPublicClassScheduleDto),
+        schedules: sortClassSchedules(activeRows).map(formatPublicClassScheduleDto),
       };
     },
 
