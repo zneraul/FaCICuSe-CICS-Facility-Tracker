@@ -177,6 +177,16 @@ export function createHttpControllers({
       res.json(data);
     },
 
+    async listMyUnusedRoomReports(req, res) {
+      const reports = await unusedRoomReportUseCases.listMyReports(req.actor);
+      res.json({ reports });
+    },
+
+    async submitUnusedRoomReport(req, res) {
+      const report = await unusedRoomReportUseCases.submitReport(req.actor, req.body || {});
+      res.status(201).json({ report });
+    },
+
     async getDashboard(req, res) {
       const data = await dashboardUseCases.getRoleDashboard(req.actor);
       res.json(data);
