@@ -64,6 +64,7 @@ export function buildApplicationContainer(config) {
     facilityRepo,
     reservationRepo,
     classScheduleRepo,
+    unusedRoomReportRepo,
     issueRepo,
     auditLogPort,
   });
