@@ -6,7 +6,6 @@
   const state = {
     category: 'All',
     floor: 'All Floors',
-    reservableOnly: false,
     search: '',
     facilities: [],
     activeSection: 'home',
@@ -27,7 +26,6 @@
   const searchForm = document.getElementById('landing-search-form');
   const searchInput = document.getElementById('landing-facility-search');
   const floorSelect = document.getElementById('landing-floor-select');
-  const reservableToggle = document.getElementById('landing-reservable-toggle');
   const categoryTabs = Array.from(document.querySelectorAll('#landing-category-tabs [data-category]'));
   const facilitiesContainer = document.getElementById('landing-facilities-container');
 
@@ -259,6 +257,9 @@
     metaLoc.className = 'meta-line';
     metaLoc.style.marginTop = '0.2rem';
 
+    const buildingSpan = document.createElement('span');
+    buildingSpan.textContent = facility.building || '';
+
     const floorSpan = document.createElement('span');
     floorSpan.textContent = facility.floor || 'Floor unspecified';
 
@@ -267,14 +268,19 @@
     dot3.textContent = '·';
 
     const cap = document.createElement('span');
+    cap.className = 'tabular';
     cap.textContent =
       facility.capacity != null
         ? 'Cap. ' + String(facility.capacity)
         : facility.isReservable === false
-          ? 'Directory only'
-          : 'Bookable room';
+          ? 'Non-reservable'
+          : 'Cap. Unspecified';
 
-    metaLoc.append(floorSpan, dot3, cap);
+    const dot4 = document.createElement('span');
+    dot4.setAttribute('aria-hidden', 'true');
+    dot4.textContent = '·';
+
+    metaLoc.append(buildingSpan, dot3, floorSpan, dot4, cap);
 
     const footer = document.createElement('div');
     footer.className = 'facility-card-footer';
@@ -288,7 +294,7 @@
     const detailsLink = document.createElement('a');
     detailsLink.className = 'btn btn-glass btn-sm';
     detailsLink.href = '/facilities/' + encodeURIComponent(facility.id);
-    detailsLink.textContent = facility.isReservable === false ? 'View Room' : 'Inspect & Book';
+    detailsLink.textContent = 'View Details';
 
     footer.append(hoursTime, detailsLink);
     body.append(metaTop, title, desc, metaLoc, footer);
@@ -300,9 +306,7 @@
     if (!facilitiesContainer) return;
     facilitiesContainer.textContent = '';
 
-    const list = state.reservableOnly
-      ? (rawList || []).filter((f) => f.isReservable !== false)
-      : rawList || [];
+    const list = rawList || [];
 
     if (!Array.isArray(list) || list.length === 0) {
       const emptyBox = document.createElement('div');
@@ -320,15 +324,9 @@
       resetBtn.addEventListener('click', () => {
         state.category = 'All';
         state.floor = 'All Floors';
-        state.reservableOnly = false;
         state.search = '';
         if (searchInput) searchInput.value = '';
         if (floorSelect) floorSelect.value = 'All Floors';
-        if (reservableToggle) {
-          reservableToggle.setAttribute('aria-pressed', 'false');
-          reservableToggle.classList.remove('btn-coral');
-          reservableToggle.classList.add('btn-glass');
-        }
         categoryTabs.forEach((t) => {
           const isAll = t.dataset.category === 'All';
           t.classList.toggle('active', isAll);
@@ -349,25 +347,6 @@
       grid.appendChild(createFacilityCardElement(facility));
     });
     facilitiesContainer.appendChild(grid);
-
-    const footerBar = document.createElement('div');
-    footerBar.className = 'directory-preview-footer';
-
-    const countSpan = document.createElement('span');
-    countSpan.textContent =
-      'Showing ' +
-      previewItems.length +
-      ' of ' +
-      list.length +
-      ' matching CICS Building spaces.';
-
-    const allLink = document.createElement('a');
-    allLink.href = '/facilities';
-    allLink.className = 'btn btn-glass btn-sm';
-    allLink.textContent = 'Browse all ' + list.length + ' spaces →';
-
-    footerBar.append(countSpan, allLink);
-    facilitiesContainer.appendChild(footerBar);
   }
 
   async function fetchFacilities(isInitial) {
@@ -591,15 +570,6 @@
       });
     }
 
-    if (reservableToggle) {
-      reservableToggle.addEventListener('click', () => {
-        state.reservableOnly = !state.reservableOnly;
-        reservableToggle.setAttribute('aria-pressed', state.reservableOnly ? 'true' : 'false');
-        reservableToggle.classList.toggle('btn-coral', state.reservableOnly);
-        reservableToggle.classList.toggle('btn-glass', !state.reservableOnly);
-        renderFacilities(state.lastFetchedList || state.facilities);
-      });
-    }
 
     let searchTimer = null;
     if (searchInput) {

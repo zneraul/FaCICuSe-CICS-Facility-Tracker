@@ -26,8 +26,15 @@
 
     const trigger = document.createElement('button');
     trigger.type = 'button';
-    trigger.className = 'btn btn-coral btn-sm public-account-trigger';
-    trigger.textContent = name;
+    trigger.className = 'btn btn-coral btn-sm public-account-button public-account-trigger';
+    const accountName = document.createElement('span');
+    accountName.className = 'public-account-name';
+    accountName.textContent = name;
+    const accountChevron = document.createElement('span');
+    accountChevron.className = 'public-account-chevron';
+    accountChevron.setAttribute('aria-hidden', 'true');
+    accountChevron.textContent = '▾';
+    trigger.append(accountName, accountChevron);
     trigger.title = name;
     trigger.setAttribute('aria-label', `Account menu for ${name}`);
     trigger.setAttribute('aria-haspopup', 'menu');

@@ -125,7 +125,7 @@
                   <path d="m12 5 7 7-7 7"></path>
                 </svg>
               </a>
-              <a href="/timetable" class="btn btn-timetable" aria-label="View the class timetable">
+              <a href="/timetable" class="btn btn-glass" aria-label="View the class timetable">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="16" rx="2"></rect>
                   <path d="M16 3v4M8 3v4M3 10h18"></path>
@@ -161,7 +161,7 @@
               alt="Batangas State University Alangilan CICS building exterior"
               fetchpriority="high"
               decoding="async"
-              onerror="this.onerror=null;this.src='/assets/images/facilities/Building/Closer.jpeg'"
+              onerror="this.onerror=null;this.src='/assets/images/cics-building.jpg'"
               referrerpolicy="no-referrer"
             />
             <figcaption class="landing-hero-caption">
@@ -177,7 +177,7 @@
         </section>
 
         <!-- 2. CICS Facilities Directory Preview -->
-        <section id="facilities" class="landing-section" aria-labelledby="discovery-heading">
+        <section id="facilities" class="landing-section" aria-labelledby="discovery-heading" data-reveal="theme" data-reveal-index="0">
           <div class="section-header-row">
             <div>
               <span class="section-kicker">CICS Building Directory</span>
@@ -201,7 +201,7 @@
                   name="search"
                   type="search"
                   class="field-input search-input-padded"
-                  placeholder="Search room or code..."
+                  placeholder="Search CICS rooms or codes..."
                   autocomplete="off"
                 />
               </div>
@@ -219,22 +219,14 @@
 
           <div class="tabs-scroll-wrap">
             <div class="v10-tabs" role="tablist" aria-label="Facility categories" id="landing-category-tabs">
-              <button type="button" role="tab" aria-selected="true" class="v10-tab-btn active" data-category="All">All (38)</button>
-              <button type="button" role="tab" aria-selected="false" class="v10-tab-btn" data-category="Learning">Learning (26)</button>
-              <button type="button" role="tab" aria-selected="false" class="v10-tab-btn" data-category="Administrative">Administrative (7)</button>
-              <button type="button" role="tab" aria-selected="false" class="v10-tab-btn" data-category="Support">Support (5)</button>
+              <button type="button" role="tab" aria-selected="true" class="v10-tab-btn active" data-category="All">All</button>
+              <button type="button" role="tab" aria-selected="false" class="v10-tab-btn" data-category="Learning">Learning</button>
+              <button type="button" role="tab" aria-selected="false" class="v10-tab-btn" data-category="Administrative">Administrative</button>
+              <button type="button" role="tab" aria-selected="false" class="v10-tab-btn" data-category="Support">Support</button>
             </div>
 
             <a href="/facilities" class="btn btn-glass btn-sm">Browse All Spaces</a>
 
-            <button
-              type="button"
-              id="landing-reservable-toggle"
-              class="btn btn-glass btn-sm"
-              aria-pressed="false"
-            >
-              Reservable Only
-            </button>
           </div>
 
           <div id="landing-facilities-container" aria-live="polite">
@@ -245,7 +237,7 @@
         </section>
 
         <!-- 3. Live Availability Checker & Reservation Flow -->
-        <section id="reservations" class="landing-section" aria-labelledby="reservations-demo-heading">
+        <section id="reservations" class="landing-section" aria-labelledby="reservations-demo-heading" data-reveal="theme" data-reveal-index="1">
           <div class="reservation-demo-split">
             <div class="glass-panel preview-card-panel">
               <div>
@@ -354,7 +346,7 @@
         </section>
 
         <!-- 4. How It Works & Campus Roles -->
-        <section id="about" class="landing-section" aria-labelledby="roles-heading">
+        <section id="about" class="landing-section" aria-labelledby="roles-heading" data-reveal="theme" data-reveal-index="2">
           <div class="section-header-row">
             <div>
               <span class="section-kicker">How It Works &amp; Access Roles</span>
@@ -436,7 +428,7 @@
         </section>
 
         <!-- 5. Concise FAQ & Call to Action -->
-        <section id="faq" class="landing-section" aria-labelledby="faq-heading">
+        <section id="faq" class="landing-section" aria-labelledby="faq-heading" data-reveal="theme" data-reveal-index="3">
           <div class="section-header-row">
             <div>
               <span class="section-kicker">Questions &amp; Policy</span>
@@ -603,16 +595,15 @@
             <strong class="footer-col-title">Quick Links</strong>
             <div class="footer-links-list">
               <a href="#home" data-section-link="home">Home</a>
-              <a href="/facilities">CICS Directory (38 Rooms)</a>
+              <a href="/facilities">CICS Directory (38 Spaces)</a>
               <a href="/timetable">Class Timetable</a>
               <a href="#reservations" data-section-link="reservations">Live Availability</a>
-              <a href="#about" data-section-link="about">How It Works</a>
               <a href="#faq" data-section-link="faq">FAQ</a>
             </div>
           </div>
 
           <div>
-            <strong class="footer-col-title">Campus Workspace</strong>
+            <strong class="footer-col-title">Campus Access</strong>
             <div class="footer-links-list">
               <a href="/signin" data-open-auth-modal>University Sign In</a>
               <a href="/app/dashboard">Authenticated Workspace</a>
