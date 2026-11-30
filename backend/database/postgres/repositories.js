@@ -994,6 +994,97 @@ export function createPostgresAdapters() {
     },
   };
 
+
+  async function enrichUnusedRoomReports(rows) {
+    if (!rows.length) return [];
+    const [schedules, allFacilities, allUsers] = await Promise.all([
+      db.select().from(classSchedules), db.select().from(facilities), db.select().from(users),
+    ]);
+    const scheduleMap = new Map(schedules.map((item) => [item.id, item]));
+    const facilityMap = new Map(allFacilities.map((item) => [item.id, item]));
+    const userMap = new Map(allUsers.map((item) => [item.id, item]));
+    return rows.map((row) => {
+      const schedule = scheduleMap.get(row.classScheduleId);
+      const facility = schedule?.facilityId ? facilityMap.get(schedule.facilityId) : null;
+      return {
+        ...row,
+        subjectCode: schedule?.subjectCode || 'Unknown class',
+        section: schedule?.section || '',
+        dayOfWeek: schedule?.dayOfWeek || '',
+        startTime: schedule?.startTime || '',
+        endTime: schedule?.endTime || '',
+        facilityId: schedule?.facilityId ?? null,
+        facilityCode: facility?.code || null,
+        facilityName: facility?.name || 'Unspecified',
+        reporterName: userMap.get(row.reporterId)?.fullName || 'Unknown Professor',
+        reporterEmail: userMap.get(row.reporterId)?.email || null,
+        reviewerName: row.reviewedBy ? userMap.get(row.reviewedBy)?.fullName || null : null,
+      };
+    });
+  }
+
+  const unusedRoomReportRepo = {
+    async listAll() {
+      try {
+        const rows = await db.select().from(classScheduleExceptions).orderBy(desc(classScheduleExceptions.createdAt));
+        return await enrichUnusedRoomReports(rows);
+      } catch (error) { wrapDbError('list unused-room reports', error); }
+    },
+    async listByReporterId(reporterId) {
+      try {
+        const rows = await db.select().from(classScheduleExceptions)
+          .where(eq(classScheduleExceptions.reporterId, Number(reporterId)))
+          .orderBy(desc(classScheduleExceptions.createdAt));
+        return await enrichUnusedRoomReports(rows);
+      } catch (error) { wrapDbError('list professor unused-room reports', error); }
+    },
+    async findById(id) {
+      try {
+        const rows = await db.select().from(classScheduleExceptions)
+          .where(eq(classScheduleExceptions.id, Number(id)));
+        return (await enrichUnusedRoomReports(rows))[0] || null;
+      } catch (error) { wrapDbError('find unused-room report', error); }
+    },
+    async findByScheduleAndDate(classScheduleId, requestedDate) {
+      try {
+        const rows = await db.select().from(classScheduleExceptions).where(and(
+          eq(classScheduleExceptions.classScheduleId, Number(classScheduleId)),
+          eq(classScheduleExceptions.requestedDate, requestedDate),
+          inArray(classScheduleExceptions.status, ['Pending', 'Approved'])
+        ));
+        return (await enrichUnusedRoomReports(rows))[0] || null;
+      } catch (error) { wrapDbError('find existing unused-room report', error); }
+    },
+    async create(data) {
+      try {
+        const rows = await db.insert(classScheduleExceptions).values(data).returning();
+        return (await enrichUnusedRoomReports(rows))[0];
+      } catch (error) { wrapDbError('create unused-room report', error); }
+    },
+    async updateReview(id, data) {
+      try {
+        const rows = await db.update(classScheduleExceptions).set({
+          ...data, reviewedAt: data.reviewedAt ? new Date(data.reviewedAt) : null,
+          updatedAt: new Date(),
+        }).where(eq(classScheduleExceptions.id, Number(id))).returning();
+        return (await enrichUnusedRoomReports(rows))[0] || null;
+      } catch (error) { wrapDbError('review unused-room report', error); }
+    },
+    async listApprovedForDate(facilityId, requestedDate) {
+      try {
+        const rows = await db.select({ classScheduleId: classScheduleExceptions.classScheduleId })
+          .from(classScheduleExceptions)
+          .innerJoin(classSchedules, eq(classScheduleExceptions.classScheduleId, classSchedules.id))
+          .where(and(
+            eq(classScheduleExceptions.requestedDate, requestedDate),
+            eq(classScheduleExceptions.status, 'Approved'),
+            eq(classSchedules.facilityId, Number(facilityId))
+          ));
+        return rows.map((row) => Number(row.classScheduleId));
+      } catch (error) { wrapDbError('list approved unused-room exceptions', error); }
+    },
+  };
+
   return {
     facilityRepo,
     reservationRepo,
@@ -1002,5 +1093,6 @@ export function createPostgresAdapters() {
     notificationPort,
     auditLogPort,
     classScheduleRepo,
+    unusedRoomReportRepo,
   };
 }
