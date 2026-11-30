@@ -99,6 +99,77 @@
     }
   }
 
+  // Match React's frontend/utils/reveal.js exactly for public standalone HTML.
+  function initReveals(scope = document) {
+    const FALLBACK_REVEAL = 'tp-up';
+    const FALLBACK_DURATION = '480ms';
+    const FALLBACK_EASE = 'ease';
+    const FALLBACK_STAGGER = 55;
+    const VIEWPORT_THRESHOLD = 0;
+    const elements = Array.from(scope.querySelectorAll('[data-reveal]'));
+    if (elements.length === 0) return () => {};
+
+    const rootStyles = getComputedStyle(document.documentElement);
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      elements.forEach((element) => {
+        element.style.opacity = '';
+        element.style.animation = 'none';
+      });
+      return () => {};
+    }
+
+    function readToken(styles, name, fallback) {
+      const value = styles.getPropertyValue(name).trim();
+      return value || fallback;
+    }
+
+    function revealElement(element) {
+      const keyframe =
+        element.dataset.reveal === 'theme'
+          ? readToken(rootStyles, '--tp-reveal', FALLBACK_REVEAL)
+          : element.dataset.reveal;
+      const duration = element.dataset.revealDur || readToken(rootStyles, '--tp-dur-slow', FALLBACK_DURATION);
+      const easing = readToken(rootStyles, '--tp-ease', FALLBACK_EASE);
+      const stagger = Number.parseFloat(rootStyles.getPropertyValue('--tp-stagger')) || FALLBACK_STAGGER;
+      const index = Number(element.dataset.revealIndex || 0);
+      const delay = Math.round(index * stagger);
+
+      element.style.opacity = '';
+      element.style.animation = `${keyframe} ${duration} ${easing} ${delay}ms both`;
+    }
+
+    const groups = new Map();
+    elements.forEach((element) => {
+      element.style.animation = 'none';
+      element.style.opacity = '0';
+      const scroller = element.closest('[data-reveal-root]') || null;
+      if (!groups.has(scroller)) groups.set(scroller, []);
+      groups.get(scroller).push(element);
+    });
+
+    const observers = [];
+    groups.forEach((groupElements, scroller) => {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            revealElement(entry.target);
+            observer.unobserve(entry.target);
+          });
+        },
+        { root: scroller, threshold: VIEWPORT_THRESHOLD },
+      );
+      groupElements.forEach((element) => observer.observe(element));
+      observers.push(observer);
+    });
+
+    return () => observers.forEach((observer) => observer.disconnect());
+  }
+
   // 1. Same-page smooth navigation & active section highlight tracking
   function initNavigation() {
     let manualNavTimer = 0;
@@ -620,6 +691,7 @@
     });
   }
 
+  initReveals(document);
   initNavigation();
   initInteractions();
   fetchFacilities(true);
