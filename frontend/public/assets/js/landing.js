@@ -99,6 +99,69 @@
     }
   }
 
+  // Match the React homepage's VARSITY scroll-reveal behavior.
+  function initReveals(scope = document) {
+    const elements = Array.from(scope.querySelectorAll('[data-reveal]'));
+    if (!elements.length) return () => {};
+
+    const rootStyles = window.getComputedStyle(document.documentElement);
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      elements.forEach((element) => {
+        element.style.opacity = '';
+        element.style.animation = 'none';
+      });
+      return () => {};
+    }
+
+    const fallbackReveal = 'tp-up';
+    const fallbackDuration = '480ms';
+    const fallbackEase = 'ease';
+    const fallbackStagger = 55;
+    const stagger = Number.parseFloat(rootStyles.getPropertyValue('--tp-stagger')) || fallbackStagger;
+    const groups = new Map();
+
+    elements.forEach((element) => {
+      element.style.animation = 'none';
+      element.style.opacity = '0';
+      const revealRoot = element.closest('[data-reveal-root]') || null;
+      if (!groups.has(revealRoot)) groups.set(revealRoot, []);
+      groups.get(revealRoot).push(element);
+    });
+
+    const observers = [];
+    groups.forEach((groupElements, revealRoot) => {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+
+          const element = entry.target;
+          const revealName = element.dataset.reveal;
+          const keyframe = revealName === 'theme'
+            ? (rootStyles.getPropertyValue('--tp-reveal').trim() || fallbackReveal)
+            : revealName;
+          const duration = element.dataset.revealDur ||
+            rootStyles.getPropertyValue('--tp-dur-slow').trim() || fallbackDuration;
+          const easing = rootStyles.getPropertyValue('--tp-ease').trim() || fallbackEase;
+          const index = Number(element.dataset.revealIndex || 0);
+          const delay = Math.round(index * stagger);
+
+          element.style.opacity = '';
+          element.style.animation = keyframe + ' ' + duration + ' ' + easing + ' ' + delay + 'ms both';
+          observer.unobserve(element);
+        });
+      }, { root: revealRoot, threshold: 0 });
+
+      groupElements.forEach((element) => observer.observe(element));
+      observers.push(observer);
+    });
+
+    return () => observers.forEach((observer) => observer.disconnect());
+  }
+
   // 1. Same-page smooth navigation & active section highlight tracking
   function initNavigation() {
     let manualNavTimer = 0;
@@ -620,6 +683,7 @@
     });
   }
 
+  initReveals();
   initNavigation();
   initInteractions();
   fetchFacilities(true);
