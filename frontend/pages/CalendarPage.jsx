@@ -224,6 +224,13 @@ export function CalendarPage() {
     setCreateOpen(true);
   }
 
+  function openClassScheduleDetails(schedule, occurrenceDate) {
+    setSelectedClassSchedule({ ...schedule, occurrenceDate });
+    setUnusedReportDate(occurrenceDate);
+    setUnusedReportReason('');
+    setUnusedReportError('');
+  }
+
   function openEventDetail(event) {
     setSelectedEvent(event);
     setReviewNote(event.reviewNote || '');
@@ -779,7 +786,7 @@ export function CalendarPage() {
                               key={`cls-${entry.data.id}`}
                               type="button"
                               className={`calendar-event-pill ${getClassPillClass(entry.data.verificationStatus)}`}
-                              onClick={() => setSelectedClassSchedule({ ...entry.data, occurrenceDate: cell.iso })}
+                              onClick={() => openClassScheduleDetails(entry.data, cell.iso)}
                             >
                               <div className="calendar-event-top">
                                 <span className="tabular">{entry.data.startTime}</span>
@@ -879,7 +886,7 @@ export function CalendarPage() {
                           type="button"
                           className={`calendar-event-pill ${getClassPillClass(cs.verificationStatus)}`}
                           style={{ padding: '0.6rem 0.75rem' }}
-                          onClick={() => setSelectedClassSchedule({ ...cs, occurrenceDate: selectedDate })}
+                          onClick={() => openClassScheduleDetails(cs, selectedDate)}
                         >
                           <div className="calendar-event-top">
                             <span className="class-time-nowrap">
@@ -981,7 +988,7 @@ export function CalendarPage() {
                               style={{ top: `${topPx + 2}px`, height: `${heightPx - 4}px` }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSelectedClassSchedule({ ...cs, occurrenceDate: dayIso });
+                                openClassScheduleDetails(cs, dayIso);
                               }}
                             >
                               <div className="calendar-event-top">
@@ -1129,7 +1136,7 @@ export function CalendarPage() {
                               <button
                                 type="button"
                                 className="btn btn-glass btn-sm"
-                                onClick={() => setSelectedClassSchedule({ ...cs, occurrenceDate: anchorDate })}
+                                onClick={() => openClassScheduleDetails(cs, anchorDate)}
                               >
                                 View Class Details
                               </button>
