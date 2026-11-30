@@ -1155,6 +1155,52 @@ export function AdminAnalyticsPage() {
                   </div>
                 )}
               </article>
+
+              <article className="analytics-card">
+                <div className="analytics-card-header">
+                  <div>
+                    <h2 className="analytics-card-title">Recent Administrative Activity</h2>
+                    <p className="analytics-card-sub">
+                      Latest recorded system &amp; approval audit events
+                    </p>
+                  </div>
+                  <CheckCircle2 size={16} style={{ color: '#059669' }} aria-hidden="true" />
+                </div>
+
+                {analytics.auditLogs.length === 0 ? (
+                  <div className="analytics-empty">
+                    Audit entries will appear here as administrative actions are performed.
+                  </div>
+                ) : (
+                  <div className="schedule-list" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                    {analytics.auditLogs.slice(0, 10).map((log) => (
+                      <div key={log.id} className="schedule-row">
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--ink-primary)' }}>
+                            {log.action}
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
+                            {log.details}
+                          </div>
+                          <div className="meta-line" style={{ fontSize: '0.74rem', marginTop: '0.15rem' }}>
+                            <span>{log.actorEmail}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{log.actorRole}</span>
+                            {log.createdAt && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <time dateTime={log.createdAt}>
+                                  {String(log.createdAt).slice(0, 16).replace('T', ' ')}
+                                </time>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
             </div>
 
             {/* Category Utilization & Top Facilities Comparison */}
@@ -1205,51 +1251,7 @@ export function AdminAnalyticsPage() {
                 )}
               </article>
 
-              <article className="analytics-card">
-                <div className="analytics-card-header">
-                  <div>
-                    <h2 className="analytics-card-title">Recent Administrative Activity</h2>
-                    <p className="analytics-card-sub">
-                      Latest recorded system &amp; approval audit events
-                    </p>
-                  </div>
-                  <CheckCircle2 size={16} style={{ color: '#059669' }} aria-hidden="true" />
-                </div>
-
-                {analytics.auditLogs.length === 0 ? (
-                  <div className="analytics-empty">
-                    Audit entries will appear here as administrative actions are performed.
-                  </div>
-                ) : (
-                  <div className="schedule-list" style={{ maxHeight: '250px', overflowY: 'auto' }}>
-                    {analytics.auditLogs.slice(0, 10).map((log) => (
-                      <div key={log.id} className="schedule-row">
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--ink-primary)' }}>
-                            {log.action}
-                          </div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
-                            {log.details}
-                          </div>
-                          <div className="meta-line" style={{ fontSize: '0.74rem', marginTop: '0.15rem' }}>
-                            <span>{log.actorEmail}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{log.actorRole}</span>
-                            {log.createdAt && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <time dateTime={log.createdAt}>
-                                  {String(log.createdAt).slice(0, 16).replace('T', ' ')}
-                                </time>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
+              
             </div>
 
             {/* Interactive Facility Performance Table + Drill-Down Inspector */}
