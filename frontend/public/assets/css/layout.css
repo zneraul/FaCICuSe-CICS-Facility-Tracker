@@ -493,28 +493,34 @@
   .app-topbar-actions {
     display: flex;
     flex: 1 1 100%;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     width: 100%;
     max-width: 100%;
     min-width: 0;
     margin-left: 0;
-    gap: 0.55rem;
-    justify-content: flex-end;
+    gap: 0.45rem;
+    justify-content: flex-start;
   }
   .app-topbar-primary-action {
     display: flex;
-    flex: 1 1 100%;
-    justify-content: flex-end;
+    flex: 0 0 auto;
+    justify-content: flex-start;
     min-width: 0;
     margin-right: 0;
   }
   .app-topbar-primary-action > .btn {
     max-width: 100%;
-    white-space: normal;
+    white-space: nowrap;
   }
   .app-topbar-actions > .popover-anchor,
   .app-topbar-actions > .topbar-profile-link {
     flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 400px) {
+  .topbar-profile-link > span {
+    display: none;
   }
 }
 /* Keep anchored homepage sections visible below the sticky public header. */

@@ -1943,6 +1943,10 @@ html[data-theme="varsity"] [data-reveal] {
     font-size: 1.72rem;
   }
 
+  html[data-theme="varsity"] .app-topbar {
+    padding: 0.65rem 0.75rem;
+  }
+
   html[data-theme="varsity"] .section-title {
     font-size: 1.18rem;
   }
@@ -1981,6 +1985,18 @@ html[data-theme="varsity"] [data-reveal] {
 
   html[data-theme="varsity"] .hero-stat-val {
     font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-theme="varsity"] .app-topbar-primary-action > .btn {
+    gap: 0.3rem;
+    padding: 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  html[data-theme="varsity"] .topbar-profile-link {
+    padding-inline: 0.45rem;
   }
 }
 /* ---------- CTA banner kicker (VARSITY) ----------------------------------- */
