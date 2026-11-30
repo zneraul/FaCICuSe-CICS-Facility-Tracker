@@ -40,6 +40,7 @@ export function createFacilityUseCases({
   facilityRepo,
   reservationRepo,
   classScheduleRepo = null,
+  unusedRoomReportRepo = null,
   auditLogPort,
 }) {
   function applyFilters(facilities, query = {}) {
@@ -107,6 +108,9 @@ export function createFacilityUseCases({
           ? classScheduleRepo.listByFacilityAndDay(id, weekday)
           : Promise.resolve([]),
       ]);
+      const releasedIds = new Set(unusedRoomReportRepo?.listApprovedForDate
+        ? await unusedRoomReportRepo.listApprovedForDate(id, targetDate) : []);
+      const activeRecurringClasses = recurringClasses.filter((item) => !releasedIds.has(Number(item.id)));
 
       // Expose only anonymized schedule windows publicly (no user PII)
       const publicSchedule = dayReservations
@@ -124,7 +128,7 @@ export function createFacilityUseCases({
         scheduleDate: targetDate,
         scheduleWeekday: weekday,
         schedule: publicSchedule,
-        classSchedules: sortClassSchedules(recurringClasses).map(formatPublicClassScheduleDto),
+        classSchedules: sortClassSchedules(activeRecurringClasses).map(formatPublicClassScheduleDto),
       };
     },
 
@@ -147,6 +151,9 @@ export function createFacilityUseCases({
           ? classScheduleRepo.listByFacilityAndDay(id, weekday)
           : Promise.resolve([]),
       ]);
+      const releasedIds = new Set(unusedRoomReportRepo?.listApprovedForDate
+        ? await unusedRoomReportRepo.listApprovedForDate(id, targetDate) : []);
+      const activeRecurringClasses = recurringClasses.filter((item) => !releasedIds.has(Number(item.id)));
 
       const schedule = dayReservations
         .filter((r) => r.status === 'Confirmed' || r.status === 'Pending')
