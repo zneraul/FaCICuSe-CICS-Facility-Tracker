@@ -168,8 +168,19 @@ export function createReservationUseCases({
       const search = String(filters.search || '').trim().toLowerCase();
 
       const isAdmin = actor.role === UserRole.ADMIN;
+      const releasedOccurrenceKeys = new Set(allUnusedReports
+        .filter((report) => report.status === 'Approved')
+        .map((report) => String(report.classScheduleId) + ':' + report.requestedDate));
       const allConflicts = isAdmin
         ? detectScheduleConflicts(allReservations, formattedFacilities, allClassSchedules)
+            .map((conflict) => {
+              if (!conflict.classScheduleId || !releasedOccurrenceKeys.has(String(conflict.classScheduleId) + ':' + conflict.reservationDate)) {
+                return conflict;
+              }
+              const reasons = conflict.reasons.filter((reason) => !reason.startsWith('Overlaps recurring class '));
+              return { ...conflict, reasons };
+            })
+            .filter((conflict) => conflict.reasons.length > 0)
         : [];
       const conflictMap = new Map(allConflicts.map((c) => [c.reservationId, c]));
 
