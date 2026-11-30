@@ -2,6 +2,7 @@ import { EmailDomainPolicy } from '../domain/valueObjects.js';
 import {
   AUDIT_LOG_PORT_METHODS,
   CLASS_SCHEDULE_REPO_METHODS,
+  UNUSED_ROOM_REPORT_REPO_METHODS,
   FACILITY_REPO_METHODS,
   ISSUE_REPO_METHODS,
   NOTIFICATION_PORT_METHODS,
@@ -12,6 +13,7 @@ import {
 import { createFacilityUseCases } from '../application/useCases/facilityUseCases.js';
 import { createReservationUseCases } from '../application/useCases/reservationUseCases.js';
 import { createClassScheduleUseCases } from '../application/useCases/classScheduleUseCases.js';
+import { createUnusedRoomReportUseCases } from '../application/useCases/unusedRoomReportUseCases.js';
 import { createMaintenanceUseCases } from '../application/useCases/maintenanceUseCases.js';
 import { createUserUseCases } from '../application/useCases/userUseCases.js';
 import { createDashboardUseCases } from '../application/useCases/dashboardUseCases.js';
@@ -35,6 +37,7 @@ export function buildApplicationContainer(config) {
     facilityRepo,
     reservationRepo,
     classScheduleRepo,
+    unusedRoomReportRepo,
     issueRepo,
     userRepo,
     notificationPort,
@@ -44,6 +47,7 @@ export function buildApplicationContainer(config) {
   assertPortImplemented(facilityRepo, FACILITY_REPO_METHODS, 'FacilityRepositoryPort');
   assertPortImplemented(reservationRepo, RESERVATION_REPO_METHODS, 'ReservationRepositoryPort');
   assertPortImplemented(classScheduleRepo, CLASS_SCHEDULE_REPO_METHODS, 'ClassScheduleRepositoryPort');
+  assertPortImplemented(unusedRoomReportRepo, UNUSED_ROOM_REPORT_REPO_METHODS, 'UnusedRoomReportRepositoryPort');
   assertPortImplemented(issueRepo, ISSUE_REPO_METHODS, 'IssueRepositoryPort');
   assertPortImplemented(userRepo, USER_REPO_METHODS, 'UserRepositoryPort');
   assertPortImplemented(notificationPort, NOTIFICATION_PORT_METHODS, 'NotificationPort');
@@ -60,6 +64,7 @@ export function buildApplicationContainer(config) {
     facilityRepo,
     reservationRepo,
     classScheduleRepo,
+    unusedRoomReportRepo,
     issueRepo,
     auditLogPort,
   });
@@ -68,6 +73,7 @@ export function buildApplicationContainer(config) {
     facilityRepo,
     reservationRepo,
     classScheduleRepo,
+    unusedRoomReportRepo,
     userRepo,
     notificationPort,
     auditLogPort,
@@ -76,6 +82,13 @@ export function buildApplicationContainer(config) {
   const classScheduleUseCases = createClassScheduleUseCases({
     classScheduleRepo,
     facilityRepo,
+    unusedRoomReportRepo,
+    auditLogPort,
+  });
+
+  const unusedRoomReportUseCases = createUnusedRoomReportUseCases({
+    reportRepo: unusedRoomReportRepo,
+    classScheduleRepo,
     auditLogPort,
   });
 
@@ -122,6 +135,7 @@ export function buildApplicationContainer(config) {
     facilityUseCases,
     reservationUseCases,
     classScheduleUseCases,
+    unusedRoomReportUseCases,
     maintenanceUseCases,
     userUseCases,
     dashboardUseCases,

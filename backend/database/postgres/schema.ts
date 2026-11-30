@@ -105,6 +105,23 @@ export const classSchedules = pgTable(
   ]
 );
 
+export const classScheduleExceptions = pgTable('class_schedule_exceptions', {
+  id: serial('id').primaryKey(),
+  classScheduleId: integer('class_schedule_id').references(() => classSchedules.id, { onDelete: 'cascade' }).notNull(),
+  requestedDate: text('requested_date').notNull(),
+  reason: text('reason').notNull(),
+  reporterId: integer('reporter_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  status: text('status').notNull().default('Pending'),
+  reviewedBy: integer('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+  reviewedAt: timestamp('reviewed_at'),
+  reviewNote: text('review_note'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+}, (table) => [
+  index('idx_class_schedule_exceptions_date_status').on(table.requestedDate, table.status),
+  index('idx_class_schedule_exceptions_schedule_date').on(table.classScheduleId, table.requestedDate),
+]);
+
 export const maintenanceIssues = pgTable('maintenance_issues', {
   id: serial('id').primaryKey(),
   facilityId: integer('facility_id')
@@ -156,6 +173,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   maintenanceIssues: many(maintenanceIssues),
   notifications: many(notifications),
   createdClassSchedules: many(classSchedules),
+  unusedRoomReports: many(classScheduleExceptions),
 }));
 
 export const facilitiesRelations = relations(facilities, ({ many }) => ({
@@ -184,6 +202,12 @@ export const classSchedulesRelations = relations(classSchedules, ({ one }) => ({
     fields: [classSchedules.createdBy],
     references: [users.id],
   }),
+}));
+
+export const classScheduleExceptionsRelations = relations(classScheduleExceptions, ({ one }) => ({
+  classSchedule: one(classSchedules, { fields: [classScheduleExceptions.classScheduleId], references: [classSchedules.id] }),
+  reporter: one(users, { fields: [classScheduleExceptions.reporterId], references: [users.id] }),
+  reviewer: one(users, { fields: [classScheduleExceptions.reviewedBy], references: [users.id] }),
 }));
 
 export const maintenanceIssuesRelations = relations(maintenanceIssues, ({ one }) => ({

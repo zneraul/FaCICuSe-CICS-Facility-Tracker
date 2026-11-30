@@ -36,6 +36,8 @@ export function createApiRouter({ controllers, authMiddleware }) {
   router.get('/calendar', requireAuth, asyncHandler(controllers.getCalendarSchedule));
   router.get('/class-schedules', requireAuth, asyncHandler(controllers.listClassSchedules));
   router.get('/class-schedules/today', requireAuth, asyncHandler(controllers.getTodaysClassSchedules));
+  router.get('/unused-room-reports', requireAuth, requireRole(UserRole.PROFESSOR), asyncHandler(controllers.listMyUnusedRoomReports));
+  router.post('/unused-room-reports', requireAuth, requireRole(UserRole.PROFESSOR), asyncHandler(controllers.submitUnusedRoomReport));
 
   router.get('/reservations', requireAuth, asyncHandler(controllers.listMyReservations));
   router.post('/reservations', requireAuth, asyncHandler(controllers.createReservation));
@@ -58,6 +60,8 @@ export function createApiRouter({ controllers, authMiddleware }) {
 
   // Dedicated Recurring Weekly Class Schedule Management (Separate from dated /admin/schedules blocks)
   router.get('/admin/class-schedules', ...adminOnly, asyncHandler(controllers.adminListClassSchedules));
+  router.get('/admin/unused-room-reports', ...adminOnly, asyncHandler(controllers.adminListUnusedRoomReports));
+  router.patch('/admin/unused-room-reports/:id/review', ...adminOnly, asyncHandler(controllers.adminReviewUnusedRoomReport));
   router.post('/admin/class-schedules', ...adminOnly, asyncHandler(controllers.adminCreateClassSchedule));
   router.patch('/admin/class-schedules/:id', ...adminOnly, asyncHandler(controllers.adminUpdateClassSchedule));
   router.patch('/admin/class-schedules/:id/verify', ...adminOnly, asyncHandler(controllers.adminVerifyClassSchedule));

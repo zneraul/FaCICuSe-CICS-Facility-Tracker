@@ -29,6 +29,7 @@ export function createHttpControllers({
   facilityUseCases,
   reservationUseCases,
   classScheduleUseCases,
+  unusedRoomReportUseCases,
   maintenanceUseCases,
   userUseCases,
   dashboardUseCases,
@@ -176,6 +177,16 @@ export function createHttpControllers({
       res.json(data);
     },
 
+    async listMyUnusedRoomReports(req, res) {
+      const reports = await unusedRoomReportUseCases.listMyReports(req.actor);
+      res.json({ reports });
+    },
+
+    async submitUnusedRoomReport(req, res) {
+      const report = await unusedRoomReportUseCases.submitReport(req.actor, req.body || {});
+      res.status(201).json({ report });
+    },
+
     async getDashboard(req, res) {
       const data = await dashboardUseCases.getRoleDashboard(req.actor);
       res.json(data);
@@ -305,6 +316,16 @@ export function createHttpControllers({
         req.body || {}
       );
       res.json({ reservation: updated });
+    },
+
+    async adminListUnusedRoomReports(req, res) {
+      const reports = await unusedRoomReportUseCases.listAdminReports(req.actor, req.query.status);
+      res.json({ reports });
+    },
+
+    async adminReviewUnusedRoomReport(req, res) {
+      const report = await unusedRoomReportUseCases.reviewReport(req.actor, req.params.id, req.body || {});
+      res.json({ report });
     },
 
     async adminListClassSchedules(req, res) {

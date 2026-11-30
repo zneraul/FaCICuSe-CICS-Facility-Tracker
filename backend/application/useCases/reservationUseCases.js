@@ -24,6 +24,7 @@ export function createReservationUseCases({
   facilityRepo,
   reservationRepo,
   classScheduleRepo = null,
+  unusedRoomReportRepo = null,
   userRepo,
   notificationPort,
   auditLogPort,
@@ -32,12 +33,11 @@ export function createReservationUseCases({
     if (!classScheduleRepo || !facility?.id) return;
     const weekday = getManilaWeekday(reservationDate);
     const sameDayClasses = await classScheduleRepo.listByFacilityAndDay(facility.id, weekday);
+    const approvedIds = new Set(unusedRoomReportRepo?.listApprovedForDate
+      ? await unusedRoomReportRepo.listApprovedForDate(facility.id, reservationDate) : []);
+    const blockingClasses = sameDayClasses.filter((item) => !approvedIds.has(Number(item.id)));
     assertNoReservationClassScheduleConflict({
-      facility,
-      reservationDate,
-      startTime,
-      endTime,
-      classSchedules: sameDayClasses,
+      facility, reservationDate, startTime, endTime, classSchedules: blockingClasses,
     });
   }
 
@@ -128,10 +128,11 @@ export function createReservationUseCases({
     },
 
     async getCalendarSchedule(actor, filters = {}) {
-      const [allFacilities, allReservations, allClassSchedules] = await Promise.all([
+      const [allFacilities, allReservations, allClassSchedules, allUnusedReports] = await Promise.all([
         facilityRepo.listAll(),
         reservationRepo.listAll(),
         classScheduleRepo ? classScheduleRepo.listAll() : Promise.resolve([]),
+        unusedRoomReportRepo?.listAll ? unusedRoomReportRepo.listAll() : Promise.resolve([]),
       ]);
 
       const formattedFacilities = allFacilities
@@ -167,8 +168,19 @@ export function createReservationUseCases({
       const search = String(filters.search || '').trim().toLowerCase();
 
       const isAdmin = actor.role === UserRole.ADMIN;
+      const releasedOccurrenceKeys = new Set(allUnusedReports
+        .filter((report) => report.status === 'Approved')
+        .map((report) => String(report.classScheduleId) + ':' + report.requestedDate));
       const allConflicts = isAdmin
         ? detectScheduleConflicts(allReservations, formattedFacilities, allClassSchedules)
+            .map((conflict) => {
+              if (!conflict.classScheduleId || !releasedOccurrenceKeys.has(String(conflict.classScheduleId) + ':' + conflict.reservationDate)) {
+                return conflict;
+              }
+              const reasons = conflict.reasons.filter((reason) => !reason.startsWith('Overlaps recurring class '));
+              return { ...conflict, reasons };
+            })
+            .filter((conflict) => conflict.reasons.length > 0)
         : [];
       const conflictMap = new Map(allConflicts.map((c) => [c.reservationId, c]));
 
@@ -271,6 +283,9 @@ export function createReservationUseCases({
       return {
         events,
         classSchedules,
+        releasedClassOccurrences: allUnusedReports
+          .filter((report) => report.status === 'Approved')
+          .map((report) => ({ classScheduleId: report.classScheduleId, requestedDate: report.requestedDate })),
         classSections,
         facilities: formattedFacilities,
         conflicts: isAdmin ? allConflicts : [],

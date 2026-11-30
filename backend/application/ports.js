@@ -80,3 +80,7 @@ export const CLASS_SCHEDULE_REPO_METHODS = [
   'updateVerificationStatus',
   'remove',
 ];
+
+export const UNUSED_ROOM_REPORT_REPO_METHODS = [
+  'listAll', 'listByReporterId', 'findById', 'findByScheduleAndDate', 'create', 'updateReview', 'listApprovedForDate',
+];

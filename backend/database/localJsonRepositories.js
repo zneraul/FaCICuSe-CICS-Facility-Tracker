@@ -33,6 +33,7 @@ function syncInitialClassSchedulesInState(targetState) {
   if (!Array.isArray(targetState.classSchedules)) {
     targetState.classSchedules = [];
   }
+  if (!Array.isArray(targetState.classScheduleExceptions)) targetState.classScheduleExceptions = [];
   if (!targetState.counters) {
     targetState.counters = {};
   }
@@ -372,15 +373,16 @@ export function createLocalJsonAdapters({ storeFilePath = DEFAULT_STORE_FILE } =
 
       const weekday = getManilaWeekday(data.reservationDate);
       const facility = state.facilities.find((f) => f.id === Number(data.facilityId));
+      const approvedIds = new Set((state.classScheduleExceptions || [])
+        .filter((item) => item.requestedDate === data.reservationDate && item.status === 'Approved')
+        .map((item) => Number(item.classScheduleId)));
       const sameDayClasses = (state.classSchedules || []).filter(
-        (c) => c.facilityId === Number(data.facilityId) && c.dayOfWeek === weekday
+        (item) => item.facilityId === Number(data.facilityId) && item.dayOfWeek === weekday && !approvedIds.has(Number(item.id))
       );
       if (sameDayClasses.length > 0) {
         assertNoReservationClassScheduleConflict({
           facility: facility || { id: Number(data.facilityId) },
-          reservationDate: data.reservationDate,
-          startTime: data.startTime,
-          endTime: data.endTime,
+          reservationDate: data.reservationDate, startTime: data.startTime, endTime: data.endTime,
           classSchedules: sameDayClasses,
         });
       }
@@ -445,16 +447,16 @@ export function createLocalJsonAdapters({ storeFilePath = DEFAULT_STORE_FILE } =
 
       const weekday = getManilaWeekday(reservationDate);
       const facility = state.facilities.find((f) => f.id === Number(facilityId));
+      const approvedIds = new Set((state.classScheduleExceptions || [])
+        .filter((item) => item.requestedDate === reservationDate && item.status === 'Approved')
+        .map((item) => Number(item.classScheduleId)));
       const sameDayClasses = (state.classSchedules || []).filter(
-        (c) => c.facilityId === Number(facilityId) && c.dayOfWeek === weekday
+        (item) => item.facilityId === Number(facilityId) && item.dayOfWeek === weekday && !approvedIds.has(Number(item.id))
       );
       if (sameDayClasses.length > 0) {
         assertNoReservationClassScheduleConflict({
           facility: facility || { id: Number(facilityId) },
-          reservationDate,
-          startTime,
-          endTime,
-          classSchedules: sameDayClasses,
+          reservationDate, startTime, endTime, classSchedules: sameDayClasses,
         });
       }
 
@@ -909,6 +911,44 @@ export function createLocalJsonAdapters({ storeFilePath = DEFAULT_STORE_FILE } =
     },
   };
 
+
+  function enrichUnusedRoomReport(row) {
+    const schedule = (state.classSchedules || []).find((item) => item.id === Number(row.classScheduleId));
+    const facility = schedule?.facilityId ? state.facilities.find((item) => item.id === Number(schedule.facilityId)) : null;
+    const reporter = state.users.find((item) => item.id === Number(row.reporterId));
+    const reviewer = row.reviewedBy ? state.users.find((item) => item.id === Number(row.reviewedBy)) : null;
+    return {
+      ...row,
+      subjectCode: schedule?.subjectCode || 'Unknown class', section: schedule?.section || '',
+      dayOfWeek: schedule?.dayOfWeek || '', startTime: schedule?.startTime || '', endTime: schedule?.endTime || '',
+      facilityId: schedule?.facilityId ?? null, facilityCode: facility?.code || null,
+      facilityName: facility?.name || 'Unspecified', reporterName: reporter?.fullName || 'Unknown Professor',
+      reporterEmail: reporter?.email || null, reviewerName: reviewer?.fullName || null,
+    };
+  }
+  const unusedRoomReportRepo = {
+    async listAll() { return (state.classScheduleExceptions || []).slice().sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(enrichUnusedRoomReport); },
+    async listByReporterId(reporterId) { return (state.classScheduleExceptions || []).filter((item) => Number(item.reporterId) === Number(reporterId)).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(enrichUnusedRoomReport); },
+    async findById(id) { const row = (state.classScheduleExceptions || []).find((item) => item.id === Number(id)); return row ? enrichUnusedRoomReport(row) : null; },
+    async findByScheduleAndDate(classScheduleId, requestedDate) { const row = (state.classScheduleExceptions || []).find((item) => Number(item.classScheduleId) === Number(classScheduleId) && item.requestedDate === requestedDate && ['Pending','Approved'].includes(item.status)); return row ? enrichUnusedRoomReport(row) : null; },
+    async create(data) {
+      const now = new Date().toISOString();
+      const row = { ...data, id: nextId('classScheduleExceptions'), reviewedBy: null, reviewedAt: null, reviewNote: null, createdAt: now, updatedAt: now };
+      state.classScheduleExceptions.push(row); saveState(); return enrichUnusedRoomReport(row);
+    },
+    async updateReview(id, data) {
+      const idx = (state.classScheduleExceptions || []).findIndex((item) => item.id === Number(id));
+      if (idx < 0) return null;
+      state.classScheduleExceptions[idx] = { ...state.classScheduleExceptions[idx], ...data, updatedAt: new Date().toISOString() };
+      saveState(); return enrichUnusedRoomReport(state.classScheduleExceptions[idx]);
+    },
+    async listApprovedForDate(facilityId, requestedDate) {
+      return (state.classScheduleExceptions || []).filter((item) => item.requestedDate === requestedDate && item.status === 'Approved')
+        .filter((item) => (state.classSchedules || []).some((schedule) => schedule.id === Number(item.classScheduleId) && Number(schedule.facilityId) === Number(facilityId)))
+        .map((item) => Number(item.classScheduleId));
+    },
+  };
+
   return {
     facilityRepo,
     reservationRepo,
@@ -917,5 +957,6 @@ export function createLocalJsonAdapters({ storeFilePath = DEFAULT_STORE_FILE } =
     notificationPort,
     auditLogPort,
     classScheduleRepo,
+    unusedRoomReportRepo,
   };
 }

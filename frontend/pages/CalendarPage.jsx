@@ -68,6 +68,7 @@ export function CalendarPage() {
 
   const [events, setEvents] = useState([]);
   const [classSchedules, setClassSchedules] = useState([]);
+  const [releasedClassOccurrences, setReleasedClassOccurrences] = useState([]);
   const [classSections, setClassSections] = useState([]);
   const [facilities, setFacilities] = useState([]);
   const [conflicts, setConflicts] = useState([]);
@@ -99,6 +100,10 @@ export function CalendarPage() {
   });
   const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState('');
+  const [unusedReportDate, setUnusedReportDate] = useState(todayIso);
+  const [unusedReportReason, setUnusedReportReason] = useState('');
+  const [unusedReportBusy, setUnusedReportBusy] = useState(false);
+  const [unusedReportError, setUnusedReportError] = useState('');
 
   // Create reservation / admin schedule modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -136,6 +141,7 @@ export function CalendarPage() {
       const res = await apiRequest(`/calendar?${params.toString()}`);
       setEvents(res.events || []);
       setClassSchedules(res.classSchedules || []);
+      setReleasedClassOccurrences(res.releasedClassOccurrences || []);
       setClassSections(res.classSections || []);
       const facList = res.facilities || [];
       setFacilities(facList);
@@ -220,6 +226,13 @@ export function CalendarPage() {
     setCreateOpen(true);
   }
 
+  function openClassScheduleDetails(schedule, occurrenceDate) {
+    setSelectedClassSchedule({ ...schedule, occurrenceDate });
+    setUnusedReportDate(occurrenceDate);
+    setUnusedReportReason('');
+    setUnusedReportError('');
+  }
+
   function openEventDetail(event) {
     setSelectedEvent(event);
     setReviewNote(event.reviewNote || '');
@@ -231,6 +244,27 @@ export function CalendarPage() {
       endTime: event.endTime,
     });
     setDetailError('');
+  }
+
+  async function handleSubmitUnusedRoomReport(e) {
+    e.preventDefault();
+    if (!selectedClassSchedule) return;
+    setUnusedReportBusy(true);
+    setUnusedReportError('');
+    setFeedback('');
+    try {
+      await apiRequest('/unused-room-reports', {
+        method: 'POST',
+        body: JSON.stringify({ classScheduleId: selectedClassSchedule.id, requestedDate: unusedReportDate, reason: unusedReportReason }),
+      });
+      setSelectedClassSchedule(null);
+      setUnusedReportReason('');
+      setFeedback('Unused-room report submitted. The room remains blocked until an administrator verifies and approves it.');
+    } catch (err) {
+      setUnusedReportError(err.message || 'Unable to submit unused-room report.');
+    } finally {
+      setUnusedReportBusy(false);
+    }
   }
 
   async function handleCreateSubmit(e) {
@@ -356,13 +390,20 @@ export function CalendarPage() {
     return map;
   }, [classSchedules, showClasses]);
 
+  const releasedOccurrenceKeys = useMemo(
+    () => new Set(releasedClassOccurrences.map((item) => String(item.classScheduleId) + ':' + item.requestedDate)),
+    [releasedClassOccurrences]
+  );
+
   const getClassesForDate = useCallback(
     (isoDate) => {
       if (!showClasses) return [];
       const wd = getWeekdayFromIsoDate(isoDate);
-      return classSchedulesByWeekday.get(wd) || [];
+      return (classSchedulesByWeekday.get(wd) || []).filter(
+        (schedule) => !releasedOccurrenceKeys.has(String(schedule.id) + ':' + isoDate)
+      );
     },
-    [classSchedulesByWeekday, showClasses]
+    [classSchedulesByWeekday, releasedOccurrenceKeys, showClasses]
   );
 
   const monthDays = useMemo(() => getMonthGridDays(anchorDate), [anchorDate]);
@@ -754,7 +795,7 @@ export function CalendarPage() {
                               key={`cls-${entry.data.id}`}
                               type="button"
                               className={`calendar-event-pill ${getClassPillClass(entry.data.verificationStatus)}`}
-                              onClick={() => setSelectedClassSchedule({ ...entry.data, occurrenceDate: cell.iso })}
+                              onClick={() => openClassScheduleDetails(entry.data, cell.iso)}
                             >
                               <div className="calendar-event-top">
                                 <span className="tabular">{entry.data.startTime}</span>
@@ -854,7 +895,7 @@ export function CalendarPage() {
                           type="button"
                           className={`calendar-event-pill ${getClassPillClass(cs.verificationStatus)}`}
                           style={{ padding: '0.6rem 0.75rem' }}
-                          onClick={() => setSelectedClassSchedule({ ...cs, occurrenceDate: selectedDate })}
+                          onClick={() => openClassScheduleDetails(cs, selectedDate)}
                         >
                           <div className="calendar-event-top">
                             <span className="class-time-nowrap">
@@ -956,7 +997,7 @@ export function CalendarPage() {
                               style={{ top: `${topPx + 2}px`, height: `${heightPx - 4}px` }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSelectedClassSchedule({ ...cs, occurrenceDate: dayIso });
+                                openClassScheduleDetails(cs, dayIso);
                               }}
                             >
                               <div className="calendar-event-top">
@@ -1104,7 +1145,7 @@ export function CalendarPage() {
                               <button
                                 type="button"
                                 className="btn btn-glass btn-sm"
-                                onClick={() => setSelectedClassSchedule({ ...cs, occurrenceDate: anchorDate })}
+                                onClick={() => openClassScheduleDetails(cs, anchorDate)}
                               >
                                 View Class Details
                               </button>
@@ -1816,6 +1857,24 @@ export function CalendarPage() {
                 ? ' Overlapping facility reservations for this room on this weekday are automatically blocked.'
                 : ' Because no facility is mapped, this entry does not block room reservations.'}
             </p>
+
+            {user?.role === 'professor' && selectedClassSchedule.facilityId && (
+              <form onSubmit={handleSubmitUnusedRoomReport} style={{ border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '0.9rem', marginBottom: '1rem' }}>
+                <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.35rem' }}>Report an Unused Class Occurrence</h3>
+                <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginBottom: '0.75rem' }}>If this class will not use the room on a particular date, submit a report for admin verification. The weekly schedule will remain unchanged.</p>
+                {unusedReportError && <div className="alert-banner alert-error" role="alert" style={{ marginBottom: '0.65rem' }}>{unusedReportError}</div>}
+                <div className="field-group" style={{ marginBottom: '0.65rem' }}>
+                  <label className="field-label" htmlFor="unused-room-date">Class occurrence date</label>
+                  <input id="unused-room-date" className="field-input" type="date" required min={todayIso} value={unusedReportDate} onChange={(e) => setUnusedReportDate(e.target.value)} />
+                  <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>Choose a {selectedClassSchedule.dayOfWeek}.</span>
+                </div>
+                <div className="field-group" style={{ marginBottom: '0.75rem' }}>
+                  <label className="field-label" htmlFor="unused-room-reason">Reason</label>
+                  <textarea id="unused-room-reason" className="field-textarea" required minLength={5} maxLength={500} rows={3} value={unusedReportReason} onChange={(e) => setUnusedReportReason(e.target.value)} placeholder="Explain why the class will not use this room on that date." />
+                </div>
+                <button type="submit" className="btn btn-coral btn-sm" disabled={unusedReportBusy}>{unusedReportBusy ? 'Submitting...' : 'Submit for Admin Verification'}</button>
+              </form>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap' }}>
               {isAdmin && (

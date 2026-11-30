@@ -187,6 +187,7 @@ export function detectScheduleConflicts(reservations, facilities, classSchedules
     const item = active[i];
     const facility = facilityMap.get(item.facilityId);
     const reasons = [];
+    let classScheduleConflictId = null;
 
     if (facility && facility.isReservable === false) {
       reasons.push(`Facility (${facility.category}) is not reservable`);
@@ -234,6 +235,7 @@ export function detectScheduleConflicts(reservations, facilities, classSchedules
           classSchedules: safeClassSchedules,
         });
         if (classConflict) {
+          classScheduleConflictId = classConflict.id;
           reasons.push(
             `Overlaps recurring class ${classConflict.subjectCode} (${classConflict.section}, ${classConflict.dayOfWeek} ${classConflict.startTime}–${classConflict.endTime}, ${formatVerificationStatusLabel(classConflict.verificationStatus)})`
           );
@@ -253,6 +255,7 @@ export function detectScheduleConflicts(reservations, facilities, classSchedules
         startTime: item.startTime,
         endTime: item.endTime,
         status: item.status,
+        classScheduleId: classScheduleConflictId,
         reasons,
       });
     }
